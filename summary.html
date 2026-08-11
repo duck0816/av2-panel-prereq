@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV2 面板微學程實務先備摘要</title>
+<style>
+  body { font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; margin: 0; color: #1f2937; background: #f6f7f9; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  h2 { font-size: 20px; margin: 28px 0 12px; border-left: 5px solid #2563eb; padding-left: 10px; }
+  h3 { font-size: 17px; margin: 0 0 8px; }
+  p { line-height: 1.65; }
+  .lead { font-size: 17px; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 20px 0; }
+  .metric, .path { background: #fff; border: 1px solid #d8dee8; border-radius: 8px; padding: 14px 16px; }
+  .metric span { display: block; color: #64748b; font-size: 13px; }
+  .metric strong { display: block; font-size: 24px; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d8dee8; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; vertical-align: top; text-align: left; line-height: 1.55; }
+  th { background: #eef2f7; font-weight: 600; }
+  .paths { display: grid; gap: 12px; }
+  .note { color: #475569; font-size: 14px; }
+  @media print { body { background: #fff; } main { padding: 0; } .metric, .path, table { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>AV2 面板微學程實務先備摘要</h1>
+  <p class="lead">章程上最低為 8 學分，且基礎、進階、總整三類各至少 1 門；本分析以先備知識為主，並用光電四技課程標準的年級學期作為輔助對照。</p>
+  <div class="metrics">
+    <div class="metric"><span>光電系原始課程列</span><strong>373</strong></div>
+    <div class="metric"><span>合併後課程節點</span><strong>283</strong></div>
+    <div class="metric"><span>AV2 課程</span><strong>13</strong></div>
+    <div class="metric"><span>最低章程學分</span><strong>8</strong></div>
+  </div>
+  <h2>結論</h2>
+  <p>只用三門課完成 AV2 在形式上可能成立，但對非光電背景學生，合理的面板學習路徑至少應補上 <strong>物理(一)、物理(二)、電磁學、幾何光學、波動光學、電子學(一)/電路學</strong>。光電四技課程標準也把物理安排在大一、電磁/幾何/波動光學安排在大二，顯示與專題多在大三以後，支持這些是實務上的基礎層。</p>
+  <h2>章程最少三門的實務下限</h2>
+  <p>依章程須在基礎、進階、總整各選 1 門且至少 8 學分；把信心 0.65 以上的遞迴知識先備納入後，目前自動推論的最低實際課程數為 <strong>15</strong> 門。</p>
+  <table>
+    <thead><tr><th>排序</th><th>章程選課三門</th><th>額外知識先備</th><th>實際合計門數</th></tr></thead>
+    <tbody>
+    <tr>
+      <td>1</td>
+      <td>物理(二)、智慧顯示與感測含實習(I)、實務專題(一)</td>
+      <td>物理(一)、波動光學、近代物理、幾何光學、電子學(一)、光電工程概論、固態物理(一)、工程數學(一)、向量分析、電路學、電磁學、工程數學(二)</td>
+      <td>15</td>
+    </tr>
+  
+
+    <tr>
+      <td>2</td>
+      <td>幾何光學、智慧顯示與感測含實習(I)、實務專題(一)</td>
+      <td>波動光學、物理(二)、近代物理、電子學(一)、光電工程概論、固態物理(一)、工程數學(一)、物理(一)、向量分析、電路學、電磁學、工程數學(二)</td>
+      <td>15</td>
+    </tr>
+  
+
+    <tr>
+      <td>3</td>
+      <td>電磁學、智慧顯示與感測含實習(I)、實務專題(一)</td>
+      <td>物理(二)、向量分析、波動光學、近代物理、幾何光學、工程數學(二)、電子學(一)、光電工程概論、固態物理(一)、工程數學(一)、物理(一)、電路學</td>
+      <td>15</td>
+    </tr>
+  
+
+    <tr>
+      <td>4</td>
+      <td>波動光學、智慧顯示與感測含實習(I)、實務專題(一)</td>
+      <td>物理(二)、近代物理、幾何光學、電磁學、電子學(一)、光電工程概論、固態物理(一)、工程數學(一)、物理(一)、向量分析、電路學、工程數學(二)</td>
+      <td>15</td>
+    </tr>
+  
+
+    <tr>
+      <td>5</td>
+      <td>物理(二)、液晶顯示器驅動電子學、實務專題(一)</td>
+      <td>物理(一)、波動光學、近代物理、幾何光學、電路學、光電工程概論、固態物理(一)、工程數學(一)、向量分析、電子學(一)、電磁學、工程數學(二)</td>
+      <td>15</td>
+    </tr>
+  </tbody>
+  </table>
+  <h2>AV2 課程與主要隱性先備</h2>
+  <table>
+    <thead><tr><th>類別</th><th>AV2 課程</th><th>學分</th><th>官方位置</th><th>主要知識先備</th></tr></thead>
+    <tbody><tr><td>基礎課程</td><td>物理(二)</td><td>3</td><td>1下</td><td>物理(一)</td></tr>
+<tr><td>基礎課程</td><td>電磁學</td><td>3</td><td>2上</td><td>物理(二)、向量分析、工程數學(二)</td></tr>
+<tr><td>基礎課程</td><td>幾何光學</td><td>3</td><td>2上</td><td>物理(二)</td></tr>
+<tr><td>基礎課程</td><td>波動光學</td><td>3</td><td>2下</td><td>物理(二)、電磁學</td></tr>
+<tr><td>進階課程</td><td>顯示科技原理與實務</td><td>3</td><td>4上</td><td>波動光學、物理(二)、電磁學、幾何光學、電子學(一)</td></tr>
+<tr><td>進階課程</td><td>平面顯示器</td><td>3</td><td>4下</td><td>波動光學、物理(二)、幾何光學、電子學(一)、電磁學</td></tr>
+<tr><td>進階課程</td><td>液晶顯示器驅動電子學</td><td>3</td><td>4上</td><td>波動光學、近代物理、電路學、物理(二)、幾何光學、電子學(一)、固態物理(一)、電磁學</td></tr>
+<tr><td>進階課程</td><td>智慧顯示與感測含實習(I)</td><td>3</td><td>3上</td><td>波動光學、近代物理、物理(二)、幾何光學、電子學(一)、固態物理(一)、電磁學</td></tr>
+<tr><td>進階課程</td><td>智慧顯示與感測含實習(II)</td><td>3</td><td>3下</td><td>智慧顯示與感測含實習(I)、波動光學、物理(二)、幾何光學、電子學(一)、電磁學</td></tr>
+<tr><td>進階課程</td><td>雷射原理及應用</td><td>3</td><td>未直接命中</td><td>波動光學、近代物理、幾何光學、電磁學、固態物理(一)</td></tr>
+<tr><td>進階課程</td><td>雷射工程</td><td>3</td><td>4下</td><td>波動光學、幾何光學、電磁學、近代物理</td></tr>
+<tr><td>總整課程</td><td>實務專題(一)</td><td>2</td><td>3上</td><td>光電工程概論</td></tr>
+<tr><td>總整課程</td><td>實務專題(二)</td><td>2</td><td>3下</td><td>實務專題(一)、光電工程概論</td></tr></tbody>
+  </table>
+  <h2>建議修課路徑</h2>
+  <div class="paths">
+    <section class="path">
+      <h3>形式下限路徑（由三門組合自動計算）</h3>
+      <p><strong>AV2 修課：</strong>物理(二)、智慧顯示與感測含實習(I)、實務專題(一)</p>
+      <p><strong>額外隱性先備：</strong>物理(一)、波動光學、近代物理、幾何光學、電子學(一)、光電工程概論、固態物理(一)、工程數學(一)、向量分析、電路學、電磁學、工程數學(二)</p>
+      <p>此為所有符合「基礎、進階、總整各 1 門且至少 8 學分」的三門組合中，依目前知識先備模型估算的最低實際門數組合；含先備後合計 15 門。</p>
+    </section>
+  
+
+    <section class="path">
+      <h3>面板主題穩健路徑</h3>
+      <p><strong>AV2 修課：</strong>物理(二)、電磁學、幾何光學、波動光學、顯示科技原理與實務、液晶顯示器驅動電子學、實務專題(一)</p>
+      <p><strong>額外隱性先備：</strong>物理(一)、向量分析、近代物理、電路學、工程數學(二)、電子學(一)、光電工程概論、固態物理(一)、工程數學(一)</p>
+      <p>把面板課會用到的電磁、幾何光學、波動/偏振光學、電子學背景補齊，再進入顯示核心與專題，是跨系學生較不會卡住的版本。</p>
+    </section>
+  
+
+    <section class="path">
+      <h3>專題完成路徑</h3>
+      <p><strong>AV2 修課：</strong>物理(二)、電磁學、幾何光學、波動光學、顯示科技原理與實務、智慧顯示與感測含實習(I)、實務專題(一)、實務專題(二)</p>
+      <p><strong>額外隱性先備：</strong>物理(一)、向量分析、近代物理、工程數學(二)、電子學(一)、光電工程概論、固態物理(一)、工程數學(一)、電路學</p>
+      <p>若章程要求或實務上選總整課程，專題通常還需要先找指導老師與題目，且需要已具備至少一個可執行的光電/顯示技能模組。</p>
+    </section>
+  </div>
+  <p class="note">註：官方位置表示光電四技最新課程標準中的建議年級學期；主要知識先備依課名、大綱與明列先修推論，不等於校務系統擋修規則。</p>
+</main>
+</body>
+</html>

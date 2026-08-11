@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV2 面板微學程 8 學期先備時間軸</title>
+<style>
+  body { font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; margin: 0; color: #1f2937; background: #f6f7f9; }
+  main { max-width: 1320px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 30px; margin: 0 0 8px; }
+  p { line-height: 1.65; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 20px 0 16px; }
+  label { display: grid; gap: 6px; color: #475569; font-size: 14px; }
+  select { min-width: 360px; max-width: 100%; font: inherit; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-left: auto; color: #475569; font-size: 14px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 18px; height: 18px; display: inline-block; border: 2px solid #334155; }
+  .swatch.square { border-radius: 4px; background: #dbeafe; border-color: #2563eb; }
+  .swatch.circle { border-radius: 50%; background: #f8fafc; border-color: #64748b; }
+  .panel { background: #fff; border: 1px solid #d8dee8; border-radius: 8px; padding: 16px; overflow-x: auto; }
+  .summary { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; color: #475569; }
+  .badge { display: inline-block; background: #eef2f7; border-radius: 999px; padding: 3px 9px; font-size: 13px; }
+  svg { min-width: 1120px; width: 100%; height: auto; }
+  .semester-label { font-weight: 600; fill: #334155; }
+  .semester-band { fill: #f8fafc; stroke: #e2e8f0; }
+  .course { cursor: pointer; transition: opacity .15s ease; }
+  .course text { font-size: 13px; fill: #111827; pointer-events: none; }
+  .course text.label-av2 { font-size: 12px; }
+  .course .sub { font-size: 11px; fill: #64748b; }
+  .av2-node { fill: #dbeafe; stroke: #2563eb; stroke-width: 2; rx: 7; }
+  .prereq-node { fill: #ffffff; stroke: #64748b; stroke-width: 2; }
+  .unknown-node { fill: #fff7ed; stroke: #c2410c; stroke-width: 2; stroke-dasharray: 5 3; }
+  .node-dim { opacity: .22; }
+  .node-selected .av2-node,
+  .node-selected .prereq-node { stroke: #dc2626; stroke-width: 3.2; }
+  .edge { stroke: #94a3b8; stroke-width: 1.2; opacity: .35; fill: none; }
+  .edge-strong { stroke: #2563eb; stroke-width: 2.8; opacity: .95; }
+  .arrow { fill: #94a3b8; opacity: .35; }
+  .arrow-strong { fill: #2563eb; opacity: .95; }
+  .unknown-list { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e5e7eb; }
+  .unknown-list strong { display: block; margin-bottom: 6px; }
+  .unknown-list span { display: inline-block; margin: 3px 6px 3px 0; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 999px; padding: 3px 9px; }
+  .note { color: #64748b; font-size: 14px; margin-top: 12px; }
+  @media print { body { background: #fff; } main { padding: 0; } .toolbar { display: none; } .panel { border: 0; padding: 0; } svg { min-width: 1000px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>AV2 面板微學程 8 學期先備時間軸</h1>
+  <p>以光電四技課程標準的年級學期作為位置；方形為 AV2 章程三門選課，圓形為額外先備。預設只顯示被點選課程的直接先備關係，點任一課程可切換焦點；也可在上方改成顯示全部或不顯示線條。</p>
+  <div class="toolbar">
+    <label>章程三門組合
+      <select id="scenario"></select>
+    </label>
+    <label>關係線
+      <select id="edgeMode">
+        <option value="selected" selected>點選課程時顯示相關線</option>
+        <option value="none">不顯示線</option>
+        <option value="all">顯示全部線</option>
+      </select>
+    </label>
+    <div class="legend">
+      <span><i class="swatch square"></i>AV2 表定選課</span>
+      <span><i class="swatch circle"></i>額外先備課程</span>
+    </div>
+  </div>
+  <section class="panel">
+    <div id="summary" class="summary"></div>
+    <div id="chart"></div>
+    <div id="unknown" class="unknown-list"></div>
+    <p class="note">註：這是知識先備視覺化，不代表校務系統擋修。線條太多時請維持「點選課程時顯示相關線」，需要總覽時再切到「顯示全部線」。若某課未在最新光電四技課程標準直接命中，先放在待確認區。</p>
+  </section>
+</main>
+<script>
+const SCENARIOS = [{"rank":1,"label":"物理(二)、智慧顯示與感測含實習(I)、實務專題(一)","actual_count":15,"courses":[{"name":"物理(二)","role":"av2","av2_category":"基礎課程","term":2,"official_label":"1下","confidence":null},{"name":"智慧顯示與感測含實習(I)","role":"av2","av2_category":"進階課程","term":5,"official_label":"3上","confidence":null},{"name":"實務專題(一)","role":"av2","av2_category":"總整課程","term":5,"official_label":"3上","confidence":null},{"name":"物理(一)","role":"prereq","av2_category":null,"term":1,"official_label":"1上","confidence":0.9},{"name":"波動光學","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.8},{"name":"近代物理","role":"prereq","av2_category":null,"term":5,"official_label":"3上","confidence":0.75},{"name":"幾何光學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"電子學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.7},{"name":"光電工程概論","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.65},{"name":"固態物理(一)","role":"prereq","av2_category":null,"term":6,"official_label":"3下（對應固態物理）","confidence":0.65},{"name":"工程數學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.95},{"name":"向量分析","role":"prereq","av2_category":null,"term":2,"official_label":"1下","confidence":0.8},{"name":"電路學","role":"prereq","av2_category":null,"term":3,"official_label":"2上（對應電路學(一)）","confidence":0.75},{"name":"電磁學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"工程數學(二)","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.7}],"edges":[{"from":"物理(一)","to":"物理(二)","confidence":0.9},{"from":"波動光學","to":"智慧顯示與感測含實習(I)","confidence":0.8},{"from":"物理(二)","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"近代物理","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"幾何光學","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"電子學(一)","to":"智慧顯示與感測含實習(I)","confidence":0.7},{"from":"固態物理(一)","to":"智慧顯示與感測含實習(I)","confidence":0.65},{"from":"電磁學","to":"智慧顯示與感測含實習(I)","confidence":0.65},{"from":"光電工程概論","to":"實務專題(一)","confidence":0.65},{"from":"物理(二)","to":"波動光學","confidence":0.8},{"from":"電磁學","to":"波動光學","confidence":0.75},{"from":"工程數學(一)","to":"近代物理","confidence":0.95},{"from":"物理(一)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"幾何光學","confidence":0.75},{"from":"近代物理","to":"電子學(一)","confidence":0.75},{"from":"電路學","to":"電子學(一)","confidence":0.75},{"from":"固態物理(一)","to":"電子學(一)","confidence":0.65},{"from":"工程數學(一)","to":"電子學(一)","confidence":0.55},{"from":"波動光學","to":"光電工程概論","confidence":0.85},{"from":"物理(二)","to":"光電工程概論","confidence":0.8},{"from":"近代物理","to":"光電工程概論","confidence":0.75},{"from":"幾何光學","to":"光電工程概論","confidence":0.75},{"from":"電磁學","to":"光電工程概論","confidence":0.75},{"from":"電子學(一)","to":"光電工程概論","confidence":0.7},{"from":"固態物理(一)","to":"光電工程概論","confidence":0.65},{"from":"近代物理","to":"固態物理(一)","confidence":0.75},{"from":"電子學(一)","to":"電路學","confidence":0.75},{"from":"工程數學(一)","to":"電路學","confidence":0.55},{"from":"物理(二)","to":"電磁學","confidence":0.9},{"from":"向量分析","to":"電磁學","confidence":0.8},{"from":"工程數學(二)","to":"電磁學","confidence":0.7},{"from":"工程數學(一)","to":"工程數學(二)","confidence":0.85}]},{"rank":2,"label":"幾何光學、智慧顯示與感測含實習(I)、實務專題(一)","actual_count":15,"courses":[{"name":"幾何光學","role":"av2","av2_category":"基礎課程","term":3,"official_label":"2上","confidence":null},{"name":"智慧顯示與感測含實習(I)","role":"av2","av2_category":"進階課程","term":5,"official_label":"3上","confidence":null},{"name":"實務專題(一)","role":"av2","av2_category":"總整課程","term":5,"official_label":"3上","confidence":null},{"name":"波動光學","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.8},{"name":"物理(二)","role":"prereq","av2_category":null,"term":2,"official_label":"1下","confidence":0.75},{"name":"近代物理","role":"prereq","av2_category":null,"term":5,"official_label":"3上","confidence":0.75},{"name":"電子學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.7},{"name":"光電工程概論","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.65},{"name":"固態物理(一)","role":"prereq","av2_category":null,"term":6,"official_label":"3下（對應固態物理）","confidence":0.65},{"name":"工程數學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.95},{"name":"物理(一)","role":"prereq","av2_category":null,"term":1,"official_label":"1上","confidence":0.95},{"name":"向量分析","role":"prereq","av2_category":null,"term":2,"official_label":"1下","confidence":0.8},{"name":"電路學","role":"prereq","av2_category":null,"term":3,"official_label":"2上（對應電路學(一)）","confidence":0.75},{"name":"電磁學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"工程數學(二)","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.7}],"edges":[{"from":"物理(二)","to":"幾何光學","confidence":0.75},{"from":"波動光學","to":"智慧顯示與感測含實習(I)","confidence":0.8},{"from":"物理(二)","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"近代物理","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"幾何光學","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"電子學(一)","to":"智慧顯示與感測含實習(I)","confidence":0.7},{"from":"固態物理(一)","to":"智慧顯示與感測含實習(I)","confidence":0.65},{"from":"電磁學","to":"智慧顯示與感測含實習(I)","confidence":0.65},{"from":"光電工程概論","to":"實務專題(一)","confidence":0.65},{"from":"物理(二)","to":"波動光學","confidence":0.8},{"from":"電磁學","to":"波動光學","confidence":0.75},{"from":"物理(一)","to":"物理(二)","confidence":0.9},{"from":"工程數學(一)","to":"近代物理","confidence":0.95},{"from":"物理(一)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"近代物理","confidence":0.95},{"from":"近代物理","to":"電子學(一)","confidence":0.75},{"from":"電路學","to":"電子學(一)","confidence":0.75},{"from":"固態物理(一)","to":"電子學(一)","confidence":0.65},{"from":"工程數學(一)","to":"電子學(一)","confidence":0.55},{"from":"波動光學","to":"光電工程概論","confidence":0.85},{"from":"物理(二)","to":"光電工程概論","confidence":0.8},{"from":"近代物理","to":"光電工程概論","confidence":0.75},{"from":"幾何光學","to":"光電工程概論","confidence":0.75},{"from":"電磁學","to":"光電工程概論","confidence":0.75},{"from":"電子學(一)","to":"光電工程概論","confidence":0.7},{"from":"固態物理(一)","to":"光電工程概論","confidence":0.65},{"from":"近代物理","to":"固態物理(一)","confidence":0.75},{"from":"電子學(一)","to":"電路學","confidence":0.75},{"from":"工程數學(一)","to":"電路學","confidence":0.55},{"from":"物理(二)","to":"電磁學","confidence":0.9},{"from":"向量分析","to":"電磁學","confidence":0.8},{"from":"工程數學(二)","to":"電磁學","confidence":0.7},{"from":"工程數學(一)","to":"工程數學(二)","confidence":0.85}]},{"rank":3,"label":"電磁學、智慧顯示與感測含實習(I)、實務專題(一)","actual_count":15,"courses":[{"name":"電磁學","role":"av2","av2_category":"基礎課程","term":3,"official_label":"2上","confidence":null},{"name":"智慧顯示與感測含實習(I)","role":"av2","av2_category":"進階課程","term":5,"official_label":"3上","confidence":null},{"name":"實務專題(一)","role":"av2","av2_category":"總整課程","term":5,"official_label":"3上","confidence":null},{"name":"物理(二)","role":"prereq","av2_category":null,"term":2,"official_label":"1下","confidence":0.9},{"name":"向量分析","role":"prereq","av2_category":null,"term":2,"official_label":"1下","confidence":0.8},{"name":"波動光學","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.8},{"name":"近代物理","role":"prereq","av2_category":null,"term":5,"official_label":"3上","confidence":0.75},{"name":"幾何光學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"工程數學(二)","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.7},{"name":"電子學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.7},{"name":"光電工程概論","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.65},{"name":"固態物理(一)","role":"prereq","av2_category":null,"term":6,"official_label":"3下（對應固態物理）","confidence":0.65},{"name":"工程數學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.95},{"name":"物理(一)","role":"prereq","av2_category":null,"term":1,"official_label":"1上","confidence":0.95},{"name":"電路學","role":"prereq","av2_category":null,"term":3,"official_label":"2上（對應電路學(一)）","confidence":0.75}],"edges":[{"from":"物理(二)","to":"電磁學","confidence":0.9},{"from":"向量分析","to":"電磁學","confidence":0.8},{"from":"工程數學(二)","to":"電磁學","confidence":0.7},{"from":"波動光學","to":"智慧顯示與感測含實習(I)","confidence":0.8},{"from":"物理(二)","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"近代物理","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"幾何光學","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"電子學(一)","to":"智慧顯示與感測含實習(I)","confidence":0.7},{"from":"固態物理(一)","to":"智慧顯示與感測含實習(I)","confidence":0.65},{"from":"電磁學","to":"智慧顯示與感測含實習(I)","confidence":0.65},{"from":"光電工程概論","to":"實務專題(一)","confidence":0.65},{"from":"物理(一)","to":"物理(二)","confidence":0.9},{"from":"物理(二)","to":"波動光學","confidence":0.8},{"from":"電磁學","to":"波動光學","confidence":0.75},{"from":"工程數學(一)","to":"近代物理","confidence":0.95},{"from":"物理(一)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"幾何光學","confidence":0.75},{"from":"工程數學(一)","to":"工程數學(二)","confidence":0.85},{"from":"近代物理","to":"電子學(一)","confidence":0.75},{"from":"電路學","to":"電子學(一)","confidence":0.75},{"from":"固態物理(一)","to":"電子學(一)","confidence":0.65},{"from":"工程數學(一)","to":"電子學(一)","confidence":0.55},{"from":"波動光學","to":"光電工程概論","confidence":0.85},{"from":"物理(二)","to":"光電工程概論","confidence":0.8},{"from":"近代物理","to":"光電工程概論","confidence":0.75},{"from":"幾何光學","to":"光電工程概論","confidence":0.75},{"from":"電磁學","to":"光電工程概論","confidence":0.75},{"from":"電子學(一)","to":"光電工程概論","confidence":0.7},{"from":"固態物理(一)","to":"光電工程概論","confidence":0.65},{"from":"近代物理","to":"固態物理(一)","confidence":0.75},{"from":"電子學(一)","to":"電路學","confidence":0.75},{"from":"工程數學(一)","to":"電路學","confidence":0.55}]},{"rank":4,"label":"波動光學、智慧顯示與感測含實習(I)、實務專題(一)","actual_count":15,"courses":[{"name":"波動光學","role":"av2","av2_category":"基礎課程","term":4,"official_label":"2下","confidence":null},{"name":"智慧顯示與感測含實習(I)","role":"av2","av2_category":"進階課程","term":5,"official_label":"3上","confidence":null},{"name":"實務專題(一)","role":"av2","av2_category":"總整課程","term":5,"official_label":"3上","confidence":null},{"name":"物理(二)","role":"prereq","av2_category":null,"term":2,"official_label":"1下","confidence":0.8},{"name":"近代物理","role":"prereq","av2_category":null,"term":5,"official_label":"3上","confidence":0.75},{"name":"幾何光學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"電磁學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"電子學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.7},{"name":"光電工程概論","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.65},{"name":"固態物理(一)","role":"prereq","av2_category":null,"term":6,"official_label":"3下（對應固態物理）","confidence":0.65},{"name":"工程數學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.95},{"name":"物理(一)","role":"prereq","av2_category":null,"term":1,"official_label":"1上","confidence":0.95},{"name":"向量分析","role":"prereq","av2_category":null,"term":2,"official_label":"1下","confidence":0.8},{"name":"電路學","role":"prereq","av2_category":null,"term":3,"official_label":"2上（對應電路學(一)）","confidence":0.75},{"name":"工程數學(二)","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.7}],"edges":[{"from":"物理(二)","to":"波動光學","confidence":0.8},{"from":"電磁學","to":"波動光學","confidence":0.75},{"from":"波動光學","to":"智慧顯示與感測含實習(I)","confidence":0.8},{"from":"物理(二)","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"近代物理","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"幾何光學","to":"智慧顯示與感測含實習(I)","confidence":0.75},{"from":"電子學(一)","to":"智慧顯示與感測含實習(I)","confidence":0.7},{"from":"固態物理(一)","to":"智慧顯示與感測含實習(I)","confidence":0.65},{"from":"電磁學","to":"智慧顯示與感測含實習(I)","confidence":0.65},{"from":"光電工程概論","to":"實務專題(一)","confidence":0.65},{"from":"物理(一)","to":"物理(二)","confidence":0.9},{"from":"工程數學(一)","to":"近代物理","confidence":0.95},{"from":"物理(一)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"幾何光學","confidence":0.75},{"from":"物理(二)","to":"電磁學","confidence":0.9},{"from":"向量分析","to":"電磁學","confidence":0.8},{"from":"工程數學(二)","to":"電磁學","confidence":0.7},{"from":"近代物理","to":"電子學(一)","confidence":0.75},{"from":"電路學","to":"電子學(一)","confidence":0.75},{"from":"固態物理(一)","to":"電子學(一)","confidence":0.65},{"from":"工程數學(一)","to":"電子學(一)","confidence":0.55},{"from":"波動光學","to":"光電工程概論","confidence":0.85},{"from":"物理(二)","to":"光電工程概論","confidence":0.8},{"from":"近代物理","to":"光電工程概論","confidence":0.75},{"from":"幾何光學","to":"光電工程概論","confidence":0.75},{"from":"電磁學","to":"光電工程概論","confidence":0.75},{"from":"電子學(一)","to":"光電工程概論","confidence":0.7},{"from":"固態物理(一)","to":"光電工程概論","confidence":0.65},{"from":"近代物理","to":"固態物理(一)","confidence":0.75},{"from":"電子學(一)","to":"電路學","confidence":0.75},{"from":"工程數學(一)","to":"電路學","confidence":0.55},{"from":"工程數學(一)","to":"工程數學(二)","confidence":0.85}]},{"rank":5,"label":"物理(二)、液晶顯示器驅動電子學、實務專題(一)","actual_count":15,"courses":[{"name":"物理(二)","role":"av2","av2_category":"基礎課程","term":2,"official_label":"1下","confidence":null},{"name":"液晶顯示器驅動電子學","role":"av2","av2_category":"進階課程","term":7,"official_label":"4上","confidence":null},{"name":"實務專題(一)","role":"av2","av2_category":"總整課程","term":5,"official_label":"3上","confidence":null},{"name":"物理(一)","role":"prereq","av2_category":null,"term":1,"official_label":"1上","confidence":0.9},{"name":"波動光學","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.8},{"name":"近代物理","role":"prereq","av2_category":null,"term":5,"official_label":"3上","confidence":0.75},{"name":"幾何光學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"電路學","role":"prereq","av2_category":null,"term":3,"official_label":"2上（對應電路學(一)）","confidence":0.75},{"name":"光電工程概論","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.65},{"name":"固態物理(一)","role":"prereq","av2_category":null,"term":6,"official_label":"3下（對應固態物理）","confidence":0.65},{"name":"工程數學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.95},{"name":"向量分析","role":"prereq","av2_category":null,"term":2,"official_label":"1下","confidence":0.8},{"name":"電子學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"電磁學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"工程數學(二)","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.7}],"edges":[{"from":"物理(一)","to":"物理(二)","confidence":0.9},{"from":"波動光學","to":"液晶顯示器驅動電子學","confidence":0.8},{"from":"物理(二)","to":"液晶顯示器驅動電子學","confidence":0.75},{"from":"近代物理","to":"液晶顯示器驅動電子學","confidence":0.75},{"from":"幾何光學","to":"液晶顯示器驅動電子學","confidence":0.75},{"from":"電路學","to":"液晶顯示器驅動電子學","confidence":0.75},{"from":"電子學(一)","to":"液晶顯示器驅動電子學","confidence":0.7},{"from":"固態物理(一)","to":"液晶顯示器驅動電子學","confidence":0.65},{"from":"電磁學","to":"液晶顯示器驅動電子學","confidence":0.65},{"from":"工程數學(一)","to":"液晶顯示器驅動電子學","confidence":0.55},{"from":"光電工程概論","to":"實務專題(一)","confidence":0.65},{"from":"物理(二)","to":"波動光學","confidence":0.8},{"from":"電磁學","to":"波動光學","confidence":0.75},{"from":"工程數學(一)","to":"近代物理","confidence":0.95},{"from":"物理(一)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"幾何光學","confidence":0.75},{"from":"電子學(一)","to":"電路學","confidence":0.75},{"from":"工程數學(一)","to":"電路學","confidence":0.55},{"from":"波動光學","to":"光電工程概論","confidence":0.85},{"from":"物理(二)","to":"光電工程概論","confidence":0.8},{"from":"近代物理","to":"光電工程概論","confidence":0.75},{"from":"幾何光學","to":"光電工程概論","confidence":0.75},{"from":"電磁學","to":"光電工程概論","confidence":0.75},{"from":"電子學(一)","to":"光電工程概論","confidence":0.7},{"from":"固態物理(一)","to":"光電工程概論","confidence":0.65},{"from":"近代物理","to":"固態物理(一)","confidence":0.75},{"from":"近代物理","to":"電子學(一)","confidence":0.75},{"from":"電路學","to":"電子學(一)","confidence":0.75},{"from":"固態物理(一)","to":"電子學(一)","confidence":0.65},{"from":"工程數學(一)","to":"電子學(一)","confidence":0.55},{"from":"物理(二)","to":"電磁學","confidence":0.9},{"from":"向量分析","to":"電磁學","confidence":0.8},{"from":"工程數學(二)","to":"電磁學","confidence":0.7},{"from":"工程數學(一)","to":"工程數學(二)","confidence":0.85}]},{"rank":6,"label":"物理(二)、顯示科技原理與實務、實務專題(一)","actual_count":15,"courses":[{"name":"物理(二)","role":"av2","av2_category":"基礎課程","term":2,"official_label":"1下","confidence":null},{"name":"顯示科技原理與實務","role":"av2","av2_category":"進階課程","term":7,"official_label":"4上","confidence":null},{"name":"實務專題(一)","role":"av2","av2_category":"總整課程","term":5,"official_label":"3上","confidence":null},{"name":"物理(一)","role":"prereq","av2_category":null,"term":1,"official_label":"1上","confidence":0.9},{"name":"波動光學","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.85},{"name":"幾何光學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"電磁學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"電子學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.7},{"name":"光電工程概論","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.65},{"name":"向量分析","role":"prereq","av2_category":null,"term":2,"official_label":"1下","confidence":0.8},{"name":"近代物理","role":"prereq","av2_category":null,"term":5,"official_label":"3上","confidence":0.75},{"name":"電路學","role":"prereq","av2_category":null,"term":3,"official_label":"2上（對應電路學(一)）","confidence":0.75},{"name":"工程數學(二)","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.7},{"name":"固態物理(一)","role":"prereq","av2_category":null,"term":6,"official_label":"3下（對應固態物理）","confidence":0.65},{"name":"工程數學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.95}],"edges":[{"from":"物理(一)","to":"物理(二)","confidence":0.9},{"from":"波動光學","to":"顯示科技原理與實務","confidence":0.85},{"from":"物理(二)","to":"顯示科技原理與實務","confidence":0.8},{"from":"幾何光學","to":"顯示科技原理與實務","confidence":0.75},{"from":"電磁學","to":"顯示科技原理與實務","confidence":0.75},{"from":"電子學(一)","to":"顯示科技原理與實務","confidence":0.7},{"from":"光電工程概論","to":"實務專題(一)","confidence":0.65},{"from":"物理(二)","to":"波動光學","confidence":0.8},{"from":"電磁學","to":"波動光學","confidence":0.75},{"from":"物理(二)","to":"幾何光學","confidence":0.75},{"from":"物理(二)","to":"電磁學","confidence":0.9},{"from":"向量分析","to":"電磁學","confidence":0.8},{"from":"工程數學(二)","to":"電磁學","confidence":0.7},{"from":"近代物理","to":"電子學(一)","confidence":0.75},{"from":"電路學","to":"電子學(一)","confidence":0.75},{"from":"固態物理(一)","to":"電子學(一)","confidence":0.65},{"from":"工程數學(一)","to":"電子學(一)","confidence":0.55},{"from":"波動光學","to":"光電工程概論","confidence":0.85},{"from":"物理(二)","to":"光電工程概論","confidence":0.8},{"from":"近代物理","to":"光電工程概論","confidence":0.75},{"from":"幾何光學","to":"光電工程概論","confidence":0.75},{"from":"電磁學","to":"光電工程概論","confidence":0.75},{"from":"電子學(一)","to":"光電工程概論","confidence":0.7},{"from":"固態物理(一)","to":"光電工程概論","confidence":0.65},{"from":"工程數學(一)","to":"近代物理","confidence":0.95},{"from":"物理(一)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"近代物理","confidence":0.95},{"from":"電子學(一)","to":"電路學","confidence":0.75},{"from":"工程數學(一)","to":"電路學","confidence":0.55},{"from":"工程數學(一)","to":"工程數學(二)","confidence":0.85},{"from":"近代物理","to":"固態物理(一)","confidence":0.75}]},{"rank":7,"label":"物理(二)、平面顯示器、實務專題(一)","actual_count":15,"courses":[{"name":"物理(二)","role":"av2","av2_category":"基礎課程","term":2,"official_label":"1下","confidence":null},{"name":"平面顯示器","role":"av2","av2_category":"進階課程","term":8,"official_label":"4下","confidence":null},{"name":"實務專題(一)","role":"av2","av2_category":"總整課程","term":5,"official_label":"3上","confidence":null},{"name":"物理(一)","role":"prereq","av2_category":null,"term":1,"official_label":"1上","confidence":0.9},{"name":"波動光學","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.8},{"name":"幾何光學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"電子學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.7},{"name":"光電工程概論","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.65},{"name":"向量分析","role":"prereq","av2_category":null,"term":2,"official_label":"1下","confidence":0.8},{"name":"近代物理","role":"prereq","av2_category":null,"term":5,"official_label":"3上","confidence":0.75},{"name":"電路學","role":"prereq","av2_category":null,"term":3,"official_label":"2上（對應電路學(一)）","confidence":0.75},{"name":"電磁學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"工程數學(二)","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.7},{"name":"固態物理(一)","role":"prereq","av2_category":null,"term":6,"official_label":"3下（對應固態物理）","confidence":0.65},{"name":"工程數學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.95}],"edges":[{"from":"物理(一)","to":"物理(二)","confidence":0.9},{"from":"波動光學","to":"平面顯示器","confidence":0.8},{"from":"物理(二)","to":"平面顯示器","confidence":0.75},{"from":"幾何光學","to":"平面顯示器","confidence":0.75},{"from":"電子學(一)","to":"平面顯示器","confidence":0.7},{"from":"電磁學","to":"平面顯示器","confidence":0.65},{"from":"光電工程概論","to":"實務專題(一)","confidence":0.65},{"from":"物理(二)","to":"波動光學","confidence":0.8},{"from":"電磁學","to":"波動光學","confidence":0.75},{"from":"物理(二)","to":"幾何光學","confidence":0.75},{"from":"近代物理","to":"電子學(一)","confidence":0.75},{"from":"電路學","to":"電子學(一)","confidence":0.75},{"from":"固態物理(一)","to":"電子學(一)","confidence":0.65},{"from":"工程數學(一)","to":"電子學(一)","confidence":0.55},{"from":"波動光學","to":"光電工程概論","confidence":0.85},{"from":"物理(二)","to":"光電工程概論","confidence":0.8},{"from":"近代物理","to":"光電工程概論","confidence":0.75},{"from":"幾何光學","to":"光電工程概論","confidence":0.75},{"from":"電磁學","to":"光電工程概論","confidence":0.75},{"from":"電子學(一)","to":"光電工程概論","confidence":0.7},{"from":"固態物理(一)","to":"光電工程概論","confidence":0.65},{"from":"工程數學(一)","to":"近代物理","confidence":0.95},{"from":"物理(一)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"近代物理","confidence":0.95},{"from":"電子學(一)","to":"電路學","confidence":0.75},{"from":"工程數學(一)","to":"電路學","confidence":0.55},{"from":"物理(二)","to":"電磁學","confidence":0.9},{"from":"向量分析","to":"電磁學","confidence":0.8},{"from":"工程數學(二)","to":"電磁學","confidence":0.7},{"from":"工程數學(一)","to":"工程數學(二)","confidence":0.85},{"from":"近代物理","to":"固態物理(一)","confidence":0.75}]},{"rank":8,"label":"物理(二)、雷射工程、實務專題(一)","actual_count":15,"courses":[{"name":"物理(二)","role":"av2","av2_category":"基礎課程","term":2,"official_label":"1下","confidence":null},{"name":"雷射工程","role":"av2","av2_category":"進階課程","term":8,"official_label":"4下","confidence":null},{"name":"實務專題(一)","role":"av2","av2_category":"總整課程","term":5,"official_label":"3上","confidence":null},{"name":"物理(一)","role":"prereq","av2_category":null,"term":1,"official_label":"1上","confidence":0.9},{"name":"波動光學","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.8},{"name":"幾何光學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.7},{"name":"光電工程概論","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.65},{"name":"近代物理","role":"prereq","av2_category":null,"term":5,"official_label":"3上","confidence":0.65},{"name":"工程數學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.95},{"name":"向量分析","role":"prereq","av2_category":null,"term":2,"official_label":"1下","confidence":0.8},{"name":"電磁學","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.75},{"name":"工程數學(二)","role":"prereq","av2_category":null,"term":4,"official_label":"2下","confidence":0.7},{"name":"電子學(一)","role":"prereq","av2_category":null,"term":3,"official_label":"2上","confidence":0.7},{"name":"固態物理(一)","role":"prereq","av2_category":null,"term":6,"official_label":"3下（對應固態物理）","confidence":0.65},{"name":"電路學","role":"prereq","av2_category":null,"term":3,"official_label":"2上（對應電路學(一)）","confidence":0.75}],"edges":[{"from":"物理(一)","to":"物理(二)","confidence":0.9},{"from":"波動光學","to":"雷射工程","confidence":0.8},{"from":"幾何光學","to":"雷射工程","confidence":0.7},{"from":"電磁學","to":"雷射工程","confidence":0.7},{"from":"近代物理","to":"雷射工程","confidence":0.65},{"from":"光電工程概論","to":"實務專題(一)","confidence":0.65},{"from":"物理(二)","to":"波動光學","confidence":0.8},{"from":"電磁學","to":"波動光學","confidence":0.75},{"from":"物理(二)","to":"幾何光學","confidence":0.75},{"from":"波動光學","to":"光電工程概論","confidence":0.85},{"from":"物理(二)","to":"光電工程概論","confidence":0.8},{"from":"近代物理","to":"光電工程概論","confidence":0.75},{"from":"幾何光學","to":"光電工程概論","confidence":0.75},{"from":"電磁學","to":"光電工程概論","confidence":0.75},{"from":"電子學(一)","to":"光電工程概論","confidence":0.7},{"from":"固態物理(一)","to":"光電工程概論","confidence":0.65},{"from":"工程數學(一)","to":"近代物理","confidence":0.95},{"from":"物理(一)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"近代物理","confidence":0.95},{"from":"物理(二)","to":"電磁學","confidence":0.9},{"from":"向量分析","to":"電磁學","confidence":0.8},{"from":"工程數學(二)","to":"電磁學","confidence":0.7},{"from":"工程數學(一)","to":"工程數學(二)","confidence":0.85},{"from":"近代物理","to":"電子學(一)","confidence":0.75},{"from":"電路學","to":"電子學(一)","confidence":0.75},{"from":"固態物理(一)","to":"電子學(一)","confidence":0.65},{"from":"工程數學(一)","to":"電子學(一)","confidence":0.55},{"from":"近代物理","to":"固態物理(一)","confidence":0.75},{"from":"電子學(一)","to":"電路學","confidence":0.75},{"from":"工程數學(一)","to":"電路學","confidence":0.55}]}];
+const semesterNames = ['1上','1下','2上','2下','3上','3下','4上','4下'];
+const select = document.getElementById('scenario');
+const edgeMode = document.getElementById('edgeMode');
+const chart = document.getElementById('chart');
+const summary = document.getElementById('summary');
+const unknown = document.getElementById('unknown');
+let selectedCourse = null;
+for (const s of SCENARIOS) {
+  const option = document.createElement('option');
+  option.value = String(s.rank - 1);
+  option.textContent = '#' + s.rank + ' ' + s.label + '（合計 ' + s.actual_count + ' 門）';
+  select.appendChild(option);
+}
+select.addEventListener('change', () => { selectedCourse = null; render(); });
+edgeMode.addEventListener('change', render);
+render();
+
+function render() {
+  const s = SCENARIOS[Number(select.value || 0)];
+  const known = s.courses.filter(c => c.term);
+  const unknownCourses = s.courses.filter(c => !c.term);
+  const lanes = new Map();
+  for (let i = 1; i <= 8; i++) lanes.set(i, []);
+  for (const c of known) lanes.get(c.term).push(c);
+  const maxRows = Math.max(...[...lanes.values()].map(v => v.length), 1);
+  const colW = 132, top = 52, rowH = 74, left = 22;
+  const width = left * 2 + colW * 8;
+  const height = top + maxRows * rowH + 56;
+  const positions = new Map();
+  const nodeByName = new Map(known.map(c => [c.name, c]));
+  if (!selectedCourse && known.length) selectedCourse = known.find(c => c.role === 'av2')?.name || known[0].name;
+  const related = getRelated(s, selectedCourse);
+  let svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="AV2 八學期先備時間軸">';
+  for (let term = 1; term <= 8; term++) {
+    const x = left + (term - 1) * colW;
+    svg += '<rect class="semester-band" x="' + x + '" y="24" width="' + (colW - 8) + '" height="' + (height - 34) + '"></rect>';
+    svg += '<text class="semester-label" x="' + (x + 12) + '" y="45">' + semesterNames[term - 1] + '</text>';
+    lanes.get(term).forEach((c, i) => {
+      const cx = x + 12, cy = top + i * rowH;
+      positions.set(c.name, { x: cx + 52, y: cy + 24 });
+      svg += renderNode(c, cx, cy, related);
+    });
+  }
+  for (const e of s.edges) {
+    if (edgeMode.value === 'none') continue;
+    if (edgeMode.value === 'selected' && !(e.from === selectedCourse || e.to === selectedCourse || (related.has(e.from) && e.to === selectedCourse) || (related.has(e.to) && e.from === selectedCourse))) continue;
+    const a = positions.get(e.from), b = positions.get(e.to);
+    if (!a || !b) continue;
+    const p = edgePoints(a, b);
+    const arrow = arrowShape(p.startX, p.startY, p.endX, p.endY);
+    const midX = (p.startX + arrow.baseX) / 2;
+    const strong = e.from === selectedCourse || e.to === selectedCourse;
+    svg += '<path class="edge ' + (strong ? 'edge-strong' : '') + '" d="M' + p.startX + ',' + p.startY + ' C' + midX + ',' + p.startY + ' ' + midX + ',' + p.endY + ' ' + arrow.baseX + ',' + arrow.baseY + '"></path>';
+    svg += '<polygon class="arrow ' + (strong ? 'arrow-strong' : '') + '" points="' + arrow.points + '"></polygon>';
+  }
+  svg += '</svg>';
+  chart.innerHTML = svg;
+  chart.querySelectorAll('[data-course]').forEach(el => el.addEventListener('click', () => { selectedCourse = el.getAttribute('data-course'); render(); }));
+  summary.innerHTML = '<span class="badge">章程選課 3 門</span><span class="badge">含先備合計 ' + s.actual_count + ' 門</span><span class="badge">待確認學期 ' + unknownCourses.length + ' 門</span>';
+  unknown.innerHTML = unknownCourses.length
+    ? '<strong>待確認官方學期</strong>' + unknownCourses.map(c => '<span>' + escapeHtml(c.name) + '</span>').join('')
+    : '<strong>待確認官方學期</strong><span>無</span>';
+}
+
+function getRelated(s, name) {
+  const set = new Set([name]);
+  for (const e of s.edges) {
+    if (e.from === name) set.add(e.to);
+    if (e.to === name) set.add(e.from);
+  }
+  return set;
+}
+
+function edgePoints(a, b) {
+  const rx = 52, ry = 24, pad = 3;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (Math.abs(dx) > 4) {
+    const dir = dx >= 0 ? 1 : -1;
+    return {
+      startX: a.x + dir * (rx + pad),
+      startY: a.y,
+      endX: b.x - dir * (rx + pad),
+      endY: b.y,
+    };
+  }
+  const dir = dy >= 0 ? 1 : -1;
+  return {
+    startX: a.x,
+    startY: a.y + dir * (ry + pad),
+    endX: b.x,
+    endY: b.y - dir * (ry + pad),
+  };
+}
+
+function arrowShape(startX, startY, endX, endY) {
+  const dx = endX - startX;
+  const dy = endY - startY;
+  const horizontal = Math.abs(dx) >= Math.abs(dy);
+  const length = 10;
+  const half = 5;
+  if (horizontal) {
+    const dir = dx >= 0 ? 1 : -1;
+    const baseX = endX - dir * length;
+    const p1 = endX + ',' + endY;
+    const p2 = baseX + ',' + (endY - half);
+    const p3 = baseX + ',' + (endY + half);
+    return { baseX, baseY: endY, points: p1 + ' ' + p2 + ' ' + p3 };
+  }
+  const dir = dy >= 0 ? 1 : -1;
+  const baseY = endY - dir * length;
+  const p1 = endX + ',' + endY;
+  const p2 = (endX - half) + ',' + baseY;
+  const p3 = (endX + half) + ',' + baseY;
+  return { baseX: endX, baseY, points: p1 + ' ' + p2 + ' ' + p3 };
+}
+
+function renderNode(c, x, y, related) {
+  const sub = escapeHtml(c.role === 'av2' ? ('AV2 ' + (c.av2_category || '')) : '額外先備');
+  const dim = edgeMode.value === 'selected' && !related.has(c.name) ? ' node-dim' : '';
+  const selected = c.name === selectedCourse ? ' node-selected' : '';
+  const label = labelTspans(c.name, c.role === 'av2' ? x + 8 : x + 10, c.role === 'av2' ? y + 18 : y + 18, c.role === 'av2');
+  if (c.role === 'av2') {
+    return '<g class="course' + dim + selected + '" data-course="' + escapeHtml(c.name) + '"><rect class="av2-node" x="' + x + '" y="' + y + '" width="104" height="48"></rect>' + label + '<text class="sub" x="' + (x+8) + '" y="' + (y+42) + '">' + sub + '</text></g>';
+  }
+  return '<g class="course' + dim + selected + '" data-course="' + escapeHtml(c.name) + '"><ellipse class="prereq-node" cx="' + (x+52) + '" cy="' + (y+24) + '" rx="52" ry="24"></ellipse>' + label + '<text class="sub" x="' + (x+18) + '" y="' + (y+38) + '">' + sub + '</text></g>';
+}
+function labelTspans(name, x, y, isAv2) {
+  const lines = wrapLabel(name, isAv2 ? 7 : 8);
+  const cls = isAv2 ? ' class="label-av2"' : '';
+  const dy = lines.length > 1 ? 8 : 0;
+  return '<text' + cls + '>' + lines.map((line, i) => '<tspan x="' + x + '" y="' + (y + i * 11 - dy / 2) + '">' + escapeHtml(line) + '</tspan>').join('') + '</text>';
+}
+function wrapLabel(name, limit) {
+  const text = String(name || '');
+  if (text.length <= limit + 1) return [text];
+  const first = text.slice(0, limit);
+  let second = text.slice(limit);
+  if (second.length > limit + 1) second = second.slice(0, limit) + '…';
+  return [first, second];
+}
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+}
+</script>
+</body>
+</html>
